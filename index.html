@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orientation Time & Weather App</title>
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Container for all modes */
+        .app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* Mode sections */
+        .mode {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .mode.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mode headers */
+        .mode-header {
+            font-size: 2rem;
+            font-weight: 300;
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+        }
+
+        /* Clock display styles */
+        .time-display {
+            font-size: 4rem;
+            font-weight: 100;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        /* Button styles */
+        .btn {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            touch-action: manipulation;
+            min-height: 48px;
+            min-width: 120px;
+        }
+
+        .btn:hover, .btn:active {
+            background: rgba(255,255,255,0.3);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Input styles */
+        .input-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .time-input {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            text-align: center;
+            width: 80px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .time-input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        /* Lap times container */
+        .lap-container {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 1rem;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .lap-time {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 15px;
+            margin: 5px 0;
+            border-radius: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Weather styles */
+        .weather-info {
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .weather-temp {
+            font-size: 5rem;
+            font-weight: 100;
+            margin: 1rem 0;
+        }
+
+        .weather-desc {
+            font-size: 1.5rem;
+            margin: 1rem 0;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .weather-detail {
+            background: rgba(255,255,255,0.1);
+            padding: 1rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-detail strong {
+            display: block;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Desktop testing buttons */
+        .desktop-controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .desktop-btn {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* Status indicator */
+        .status-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Responsive design */
+        @media (max-width: 480px) {
+            .time-display {
+                font-size: 3rem;
+            }
+            
+            .mode-header {
+                font-size: 1.5rem;
+            }
+            
+            .weather-temp {
+                font-size: 4rem;
+            }
+            
+            .btn {
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (orientation: landscape) {
+            .mode-header {
+                font-size: 1.8rem;
+                margin-bottom: 1rem;
+            }
+            
+            .time-display {
+                font-size: 3.5rem;
+                margin: 0.5rem 0;
+            }
+        }
+
+        /* Show desktop controls on larger screens */
+        @media (min-width: 768px) {
+            .desktop-controls {
+                display: flex;
+            }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Status indicator showing current orientation/mode -->
+    <div class="status-indicator" id="statusIndicator">
+        Portrait - Alarm Clock
+    </div>
+
+    <!-- Desktop testing controls (hidden on mobile) -->
+    <div class="desktop-controls">
+        <button class="desktop-btn" onclick="simulateOrientation('portrait-primary')">Portrait (Alarm)</button>
+        <button class="desktop-btn" onclick="simulateOrientation('landscape-primary')">Landscape L (Stopwatch)</button>
+        <button class="desktop-btn" onclick="simulateOrientation('portrait-secondary')">Portrait Upside (Timer)</button>
+        <button class="desktop-btn" onclick="simulateOrientation('landscape-secondary')">Landscape R (Weather)</button>
+    </div>
+
+    <div class="app-container" id="appContainer">
+        <!-- ALARM CLOCK MODE (Portrait Primary) -->
+        <div class="mode" id="alarmMode">
+            <h1 class="mode-header">⏰ ALARM CLOCK</h1>
+            <div class="time-display" id="currentTime">00:00:00</div>
+            <div class="input-group">
+                <input type="number" class="time-input" id="alarmHour" placeholder="HH" min="0" max="23">
+                <span>:</span>
+                <input type="number" class="time-input" id="alarmMinute" placeholder="MM" min="0" max="59">
+            </div>
+            <div class="input-group">
+                <button class="btn" id="setAlarmBtn">Set Alarm</button>
+                <button class="btn" id="clearAlarmBtn">Clear Alarm</button>
+            </div>
+            <div id="alarmStatus"></div>
+        </div>
+
+        <!-- STOPWATCH MODE (Landscape Primary - Left) -->
+        <div class="mode" id="stopwatchMode">
+            <h1 class="mode-header">⏱️ STOPWATCH</h1>
+            <div class="time-display" id="stopwatchTime">00:00.00</div>
+            <div class="input-group">
+                <button class="btn" id="startStopBtn">Start</button>
+                <button class="btn" id="lapBtn" disabled>Lap</button>
+                <button class="btn" id="resetBtn">Reset</button>
+            </div>
+            <div class="lap-container" id="lapContainer"></div>
+        </div>
+
+        <!-- TIMER MODE (Portrait Secondary - Upside Down) -->
+        <div class="mode" id="timerMode">
+            <h1 class="mode-header">⏲️ TIMER</h1>
+            <div class="time-display" id="timerDisplay">00:00</div>
+            <div class="input-group">
+                <input type="number" class="time-input" id="timerMinutes" placeholder="MM" min="0" max="59">
+                <span>:</span>
+                <input type="number" class="time-input" id="timerSeconds" placeholder="SS" min="0" max="59">
+            </div>
+            <div class="input-group">
+                <button class="btn" id="startTimerBtn">Start Timer</button>
+                <button class="btn" id="stopTimerBtn" disabled>Stop</button>
+                <button class="btn" id="resetTimerBtn">Reset</button>
+            </div>
+        </div>
+
+        <!-- WEATHER MODE (Landscape Secondary - Right) -->
+        <div class="mode" id="weatherMode">
+            <h1 class="mode-header">🌤️ WEATHER</h1>
+            <div class="weather-info" id="weatherInfo">
+                <div class="loading" id="weatherLoading"></div>
+                <div id="weatherContent" style="display: none;">
+                    <div class="weather-temp" id="weatherTemp">--°</div>
+                    <div class="weather-desc" id="weatherDesc">Loading...</div>
+                    <div class="weather-details">
+                        <div class="weather-detail">
+                            <strong>Feels Like</strong>
+                            <span id="feelsLike">--°</span>
+                        </div>
+                        <div class="weather-detail">
+                            <strong>Humidity</strong>
+                            <span id="humidity">--%</span>
+                        </div>
+                        <div class="weather-detail">
+                            <strong>Wind Speed</strong>
+                            <span id="windSpeed">-- m/s</span>
+                        </div>
+                        <div class="weather-detail">
+                            <strong>Location</strong>
+                            <span id="location">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn" id="refreshWeatherBtn" onclick="fetchWeather()">Refresh Weather</button>
+        </div>
+    </div>
+
+    <script>
+        // =================================================================================
+        // GLOBAL VARIABLES AND STATE MANAGEMENT
+        // =================================================================================
+        
+        // Weather API configuration
+        // REPLACE 'YOUR_API_KEY_HERE' with your actual OpenWeatherMap API key
+        // Get free API key from: https://openweathermap.org/api
+        const WEATHER_API_KEY = "201bfff480ff300ba9788d6acf704eea";
+        const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+
+        // Application state
+        let currentMode = 'alarm';
+        let alarmTime = null;
+        let alarmInterval = null;
+        let stopwatchInterval = null;
+        let stopwatchTime = 0;
+        let stopwatchRunning = false;
+        let timerInterval = null;
+        let timerTime = 0;
+        let timerRunning = false;
+        let lapCount = 0;
+
+        // =================================================================================
+        // ORIENTATION DETECTION AND MODE SWITCHING
+        // =================================================================================
+        
+        /**
+         * Initialize the application
+         */
+        function initApp() {
+            console.log('Initializing Orientation Time & Weather App...');
+            
+            // Set up orientation change listeners
+            setupOrientationListeners();
+            
+            // Initialize all modes
+            initAlarmClock();
+            initStopwatch();
+            initTimer();
+            
+            // Set initial mode based on current orientation
+            handleOrientationChange();
+            
+            // Start the real-time clock for alarm mode
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            console.log('App initialized successfully!');
+        }
+
+        /**
+         * Set up orientation change event listeners
+         */
+        function setupOrientationListeners() {
+            // Modern orientation API
+            if (screen && screen.orientation) {
+                screen.orientation.addEventListener('change', handleOrientationChange);
+            }
+            
+            // Fallback for older browsers
+            window.addEventListener('orientationchange', () => {
+                // Small delay to ensure orientation has changed
+                setTimeout(handleOrientationChange, 100);
+            });
+            
+            // Additional fallback using resize event
+            window.addEventListener('resize', () => {
+                setTimeout(handleOrientationChange, 100);
+            });
+        }
+
+        /**
+         * Handle orientation changes and switch modes accordingly
+         */
+        function handleOrientationChange() {
+            const orientation = getOrientation();
+            console.log('Orientation changed to:', orientation);
+            
+            // Map orientations to modes
+            const orientationModeMap = {
+                'portrait-primary': 'alarm',      // Normal portrait - Alarm Clock
+                'landscape-primary': 'stopwatch', // Landscape left - Stopwatch  
+                'portrait-secondary': 'timer',    // Upside down portrait - Timer
+                'landscape-secondary': 'weather'  // Landscape right - Weather
+            };
+            
+            const newMode = orientationModeMap[orientation] || 'alarm';
+            switchMode(newMode);
+            updateStatusIndicator(orientation, newMode);
+        }
+
+        /**
+         * Get current device orientation
+         */
+        function getOrientation() {
+            // Try modern orientation API first
+            if (screen && screen.orientation) {
+                return screen.orientation.type;
+            }
+            
+            // Fallback using window dimensions and orientation
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const orientation = window.orientation;
+            
+            if (height > width) {
+                return orientation === 180 ? 'portrait-secondary' : 'portrait-primary';
+            } else {
+                return orientation === -90 ? 'landscape-secondary' : 'landscape-primary';
+            }
+        }
+
+        /**
+         * Switch between different app modes
+         */
+        function switchMode(newMode) {
+            if (currentMode === newMode) return;
+            
+            console.log(`Switching from ${currentMode} to ${newMode}`);
+            
+            // Hide current mode
+            const currentModeElement = document.getElementById(currentMode + 'Mode');
+            if (currentModeElement) {
+                currentModeElement.classList.remove('active');
+            }
+            
+            // Show new mode
+            const newModeElement = document.getElementById(newMode + 'Mode');
+            if (newModeElement) {
+                newModeElement.classList.add('active');
+            }
+            
+            // Handle mode-specific initialization
+            if (newMode === 'weather') {
+                fetchWeather();
+            }
+            
+            currentMode = newMode;
+        }
+
+        /**
+         * Update status indicator
+         */
+        function updateStatusIndicator(orientation, mode) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            const modeNames = {
+                'alarm': 'Alarm Clock',
+                'stopwatch': 'Stopwatch',
+                'timer': 'Timer', 
+                'weather': 'Weather'
+            };
+            
+            const orientationNames = {
+                'portrait-primary': 'Portrait',
+                'landscape-primary': 'Landscape L',
+                'portrait-secondary': 'Portrait ↓',
+                'landscape-secondary': 'Landscape R'
+            };
+            
+            statusIndicator.textContent = `${orientationNames[orientation]} - ${modeNames[mode]}`;
+        }
+
+        /**
+         * Simulate orientation for desktop testing
+         */
+        function simulateOrientation(orientation) {
+            console.log('Simulating orientation:', orientation);
+            
+            const orientationModeMap = {
+                'portrait-primary': 'alarm',
+                'landscape-primary': 'stopwatch',
+                'portrait-secondary': 'timer',
+                'landscape-secondary': 'weather'
+            };
+            
+            const mode = orientationModeMap[orientation];
+            switchMode(mode);
+            updateStatusIndicator(orientation, mode);
+        }
+
+        // =================================================================================
+        // ALARM CLOCK FUNCTIONALITY
+        // =================================================================================
+        
+        /**
+         * Initialize alarm clock functionality
+         */
+        function initAlarmClock() {
+            const setAlarmBtn = document.getElementById('setAlarmBtn');
+            const clearAlarmBtn = document.getElementById('clearAlarmBtn');
+            
+            setAlarmBtn.addEventListener('click', setAlarm);
+            clearAlarmBtn.addEventListener('click', clearAlarm);
+        }
+
+        /**
+         * Update current time display
+         */
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour12: false, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            
+            const currentTimeElement = document.getElementById('currentTime');
+            if (currentTimeElement) {
+                currentTimeElement.textContent = timeString;
+            }
+            
+            // Check if alarm should trigger
+            if (alarmTime && timeString.substring(0, 5) === alarmTime) {
+                triggerAlarm();
+            }
+        }
+
+        /**
+         * Set alarm time
+         */
+        function setAlarm() {
+            const hourInput = document.getElementById('alarmHour');
+            const minuteInput = document.getElementById('alarmMinute');
+            
+            const hour = parseInt(hourInput.value);
+            const minute = parseInt(minuteInput.value);
+            
+            if (isNaN(hour) || isNaN(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                alert('Please enter valid time (Hour: 0-23, Minute: 0-59)');
+                return;
+            }
+            
+            const formattedHour = hour.toString().padStart(2, '0');
+            const formattedMinute = minute.toString().padStart(2, '0');
+            alarmTime = `${formattedHour}:${formattedMinute}`;
+            
+            document.getElementById('alarmStatus').innerHTML = 
+                `<div style="background: rgba(0,255,0,0.2); padding: 10px; border-radius: 10px; margin-top: 1rem;">
+                    Alarm set for ${alarmTime}
+                </div>`;
+            
+            console.log('Alarm set for:', alarmTime);
+        }
+
+        /**
+         * Clear alarm
+         */
+        function clearAlarm() {
+            alarmTime = null;
+            document.getElementById('alarmStatus').innerHTML = '';
+            document.getElementById('alarmHour').value = '';
+            document.getElementById('alarmMinute').value = '';
+            console.log('Alarm cleared');
+        }
+
+        /**
+         * Trigger alarm notification
+         */
+        function triggerAlarm() {
+            console.log('Alarm triggered!');
+            
+            // Visual feedback
+            document.body.style.animation = 'flash 0.5s ease-in-out 6';
+            
+            // Audio feedback (if supported)
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                
+                oscillator.start();
+                setTimeout(() => oscillator.stop(), 2000);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+            
+            // Show alert
+            alert('⏰ ALARM! Time: ' + alarmTime);
+            
+            // Clear alarm after triggering
+            clearAlarm();
+        }
+
+        // =================================================================================
+        // STOPWATCH FUNCTIONALITY
+        // =================================================================================
+        
+        /**
+         * Initialize stopwatch functionality
+         */
+        function initStopwatch() {
+            const startStopBtn = document.getElementById('startStopBtn');
+            const lapBtn = document.getElementById('lapBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            startStopBtn.addEventListener('click', toggleStopwatch);
+            lapBtn.addEventListener('click', recordLap);
+            resetBtn.addEventListener('click', resetStopwatch);
+        }
+
+        /**
+         * Toggle stopwatch start/stop
+         */
+        function toggleStopwatch() {
+            const startStopBtn = document.getElementById('startStopBtn');
+            const lapBtn = document.getElementById('lapBtn');
+            
+            if (stopwatchRunning) {
+                // Stop stopwatch
+                clearInterval(stopwatchInterval);
+                stopwatchRunning = false;
+                startStopBtn.textContent = 'Start';
+                lapBtn.disabled = true;
+                console.log('Stopwatch stopped');
+            } else {
+                // Start stopwatch
+                stopwatchInterval = setInterval(updateStopwatch, 10);
+                stopwatchRunning = true;
+                startStopBtn.textContent = 'Stop';
+                lapBtn.disabled = false;
+                console.log('Stopwatch started');
+            }
+        }
+
+        /**
+         * Update stopwatch display
+         */
+        function updateStopwatch() {
+            stopwatchTime += 10;
+            
+            const minutes = Math.floor(stopwatchTime / 60000);
+            const seconds = Math.floor((stopwatchTime % 60000) / 1000);
+            const centiseconds = Math.floor((stopwatchTime % 1000) / 10);
+            
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('stopwatchTime').textContent = formattedTime;
+        }
+
+        /**
+         * Record lap time
+         */
+        function recordLap() {
+            lapCount++;
+            const currentTime = document.getElementById('stopwatchTime').textContent;
+            
+            const lapContainer = document.getElementById('lapContainer');
+            const lapElement = document.createElement('div');
+            lapElement.className = 'lap-time';
+            lapElement.textContent = `Lap ${lapCount}: ${currentTime}`;
+            
+            lapContainer.insertBefore(lapElement, lapContainer.firstChild);
+            
+            console.log(`Lap ${lapCount} recorded: ${currentTime}`);
+        }
+
+        /**
+         * Reset stopwatch
+         */
+        function resetStopwatch() {
+            clearInterval(stopwatchInterval);
+            stopwatchTime = 0;
+            stopwatchRunning = false;
+            lapCount = 0;
+            
+            document.getElementById('stopwatchTime').textContent = '00:00.00';
+            document.getElementById('startStopBtn').textContent = 'Start';
+            document.getElementById('lapBtn').disabled = true;
+            document.getElementById('lapContainer').innerHTML = '';
+            
+            console.log('Stopwatch reset');
+        }
+
+        // =================================================================================
+        // TIMER FUNCTIONALITY  
+        // =================================================================================
+        
+        /**
+         * Initialize timer functionality
+         */
+        function initTimer() {
+            const startTimerBtn = document.getElementById('startTimerBtn');
+            const stopTimerBtn = document.getElementById('stopTimerBtn');
+            const resetTimerBtn = document.getElementById('resetTimerBtn');
+            
+            startTimerBtn.addEventListener('click', startTimer);
+            stopTimerBtn.addEventListener('click', stopTimer);
+            resetTimerBtn.addEventListener('click', resetTimer);
+        }
+
+        /**
+         * Start countdown timer
+         */
+        function startTimer() {
+            const minutesInput = document.getElementById('timerMinutes');
+            const secondsInput = document.getElementById('timerSeconds');
+            
+            const minutes = parseInt(minutesInput.value) || 0;
+            const seconds = parseInt(secondsInput.value) || 0;
+            
+            if (minutes === 0 && seconds === 0) {
+                alert('Please enter a valid time for the timer');
+                return;
+            }
+            
+            timerTime = (minutes * 60 + seconds) * 1000;
+            timerRunning = true;
+            
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            document.getElementById('startTimerBtn').disabled = true;
+            document.getElementById('stopTimerBtn').disabled = false;
+            
+            console.log(`Timer started for ${minutes}:${seconds.toString().padStart(2, '0')}`);
+        }
+
+        /**
+         * Update timer display and handle completion
+         */
+        function updateTimer() {
+            if (timerTime <= 0) {
+                timerFinished();
+                return;
+            }
+            
+            timerTime -= 1000;
+            
+            const minutes = Math.floor(timerTime / 60000);
+            const seconds = Math.floor((timerTime % 60000) / 1000);
+            
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = formattedTime;
+        }
+
+        /**
+         * Handle timer completion
+         */
+        function timerFinished() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            
+            document.getElementById('timerDisplay').textContent = '00:00';
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('stopTimerBtn').disabled = true;
+            
+            // Visual and audio feedback
+            document.body.style.animation = 'flash 0.5s ease-in-out 6';
+            
+            try {
+                // Create beeping sound
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.frequency.setValueAtTime(1000, audioContext.currentTime);
+                        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                        
+                        oscillator.start();
+                        setTimeout(() => oscillator.stop(), 200);
+                    }, i * 300);
+                }
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+            
+            alert('⏲️ Timer finished!');
+            console.log('Timer finished');
+        }
+
+        /**
+         * Stop timer
+         */
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('stopTimerBtn').disabled = true;
+            
+            console.log('Timer stopped');
+        }
+
+        /**
+         * Reset timer
+         */
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerTime = 0;
+            timerRunning = false;
+            
+            document.getElementById('timerDisplay').textContent = '00:00';
+            document.getElementById('timerMinutes').value = '';
+            document.getElementById('timerSeconds').value = '';
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('stopTimerBtn').disabled = true;
+            
+            console.log('Timer reset');
+        }
+
+        // =================================================================================
+        // WEATHER FUNCTIONALITY
+        // =================================================================================
+        
+        /**
+         * Fetch weather data for current location
+         */
+        async function fetchWeather() {
+            console.log('Fetching weather data...');
+            
+            const weatherLoading = document.getElementById('weatherLoading');
+            const weatherContent = document.getElementById('weatherContent');
+            
+            weatherLoading.style.display = 'block';
+            weatherContent.style.display = 'none';
+            
+            try {
+                // Check if API key is configured
+                //if (WEATHER_API_KEY === "201bfff480ff300ba9788d6acf704eea") {
+                  //  throw new Error('Weather API key not configured. Please add your OpenWeatherMap API key.');
+                //}
+                
+                // Get user's location
+                const position = await getCurrentPosition();
+                const { latitude, longitude } = position.coords;
+                
+                console.log(`Location: ${latitude}, ${longitude}`);
+                
+                // Fetch weather data
+                const weatherUrl = `${WEATHER_API_URL}?lat=${latitude}&lon=${longitude}&appid=${WEATHER_API_KEY}&units=metric`;
+                const response = await fetch(weatherUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`Weather API error: ${response.status}`);
+                }
+                
+                const weatherData = await response.json();
+                displayWeather(weatherData);
+                
+            } catch (error) {
+                console.error('Weather fetch error:', error);
+                displayWeatherError(error.message);
+            }
+            
+            weatherLoading.style.display = 'none';
+            weatherContent.style.display = 'block';
+        }
+
+        /**
+         * Get current position using geolocation API
+         */
+        function getCurrentPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('Geolocation is not supported by this browser'));
+                    return;
+                }
+                
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    timeout: 10000,
+                    enableHighAccuracy: true
+                });
+            });
+        }
+
+        /**
+         * Display weather data in the UI
+         */
+        function displayWeather(data) {
+            console.log('Weather data:', data);
+            
+            // Update temperature
+            document.getElementById('weatherTemp').textContent = `${Math.round(data.main.temp)}°C`;
+            
+            // Update description
+            document.getElementById('weatherDesc').textContent = data.weather[0].description;
+            
+            // Update details
+            document.getElementById('feelsLike').textContent = `${Math.round(data.main.feels_like)}°C`;
+            document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+            document.getElementById('windSpeed').textContent = `${data.wind.speed} m/s`;
+            document.getElementById('location').textContent = `${data.name}, ${data.sys.country}`;
+            
+            // Update background gradient based on weather
+            updateWeatherBackground(data.weather[0].main);
+        }
+
+        /**
+         * Display weather error message
+         */
+        function displayWeatherError(message) {
+            document.getElementById('weatherTemp').textContent = 'Error';
+            document.getElementById('weatherDesc').textContent = message;
+            document.getElementById('feelsLike').textContent = '--°C';
+            document.getElementById('humidity').textContent = '--%';
+            document.getElementById('windSpeed').textContent = '-- m/s';
+            document.getElementById('location').textContent = 'Unknown';
+        }
+
+        /**
+         * Update background gradient based on weather conditions
+         */
+        function updateWeatherBackground(weatherMain) {
+            const body = document.body;
+            const gradients = {
+                'Clear': 'linear-gradient(135deg, #74b9ff 0%, #0984e3 100%)',
+                'Clouds': 'linear-gradient(135deg, #636e72 0%, #2d3436 100%)', 
+                'Rain': 'linear-gradient(135deg, #74b9ff 0%, #0984e3 100%)',
+                'Drizzle': 'linear-gradient(135deg, #81ecec 0%, #74b9ff 100%)',
+                'Thunderstorm': 'linear-gradient(135deg, #2d3436 0%, #636e72 100%)',
+                'Snow': 'linear-gradient(135deg, #ddd 0%, #74b9ff 100%)',
+                'Mist': 'linear-gradient(135deg, #b2bec3 0%, #636e72 100%)',
+                'Fog': 'linear-gradient(135deg, #b2bec3 0%, #636e72 100%)'
+            };
+            
+            const gradient = gradients[weatherMain] || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            body.style.background = gradient;
+        }
+
+        // =================================================================================
+        // CSS ANIMATIONS AND UTILITY FUNCTIONS
+        // =================================================================================
+        
+        /**
+         * Add flash animation CSS
+         */
+        function addFlashAnimation() {
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes flash {
+                    0%, 100% { background-color: inherit; }
+                    50% { background-color: rgba(255, 255, 255, 0.3); }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        /**
+         * Format time string for display
+         */
+        function formatTime(totalSeconds) {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        /**
+         * Show notification (fallback for browsers without notification API)
+         */
+        function showNotification(title, message) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: message,
+                    icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDNi40OCAyIDIgNi40OCAyIDEyUzYuNDggMjIgMTIgMjJTMjIgMTcuNTIgMjIgMTJTMTcuNTIgMiAxMiAyWk0xMiAxOEM4LjY5IDE4IDYgMTUuMzEgNiAxMlM4LjY5IDYgMTIgNlMxOCA4LjY5IDE4IDEyUzE1LjMxIDE4IDEyIDE4WiIgZmlsbD0iIzY2N2VlYSIvPgo8L3N2Zz4K'
+                });
+            } else {
+                console.log('Notification:', title, message);
+            }
+        }
+
+        /**
+         * Request notification permission
+         */
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    console.log('Notification permission:', permission);
+                });
+            }
+        }
+
+        /**
+         * Handle app visibility changes (for battery optimization)
+         */
+        function handleVisibilityChange() {
+            if (document.hidden) {
+                console.log('App hidden - pausing non-critical updates');
+            } else {
+                console.log('App visible - resuming updates');
+                // Refresh weather if it's the current mode
+                if (currentMode === 'weather') {
+                    fetchWeather();
+                }
+            }
+        }
+
+        /**
+         * Add touch feedback for buttons
+         */
+        function addTouchFeedback() {
+            const buttons = document.querySelectorAll('.btn, .desktop-btn');
+            buttons.forEach(button => {
+                button.addEventListener('touchstart', function() {
+                    this.style.transform = 'scale(0.95)';
+                }, { passive: true });
+                
+                button.addEventListener('touchend', function() {
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 100);
+                }, { passive: true });
+            });
+        }
+
+        /**
+         * Handle device wake/sleep for alarms
+         */
+        function handleDeviceWake() {
+            // Use Page Visibility API to detect when device wakes up
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && alarmTime) {
+                    // Check if alarm should have triggered while device was asleep
+                    updateCurrentTime();
+                }
+            });
+        }
+
+        /**
+         * Prevent device sleep during active timers
+         */
+        function preventSleep() {
+            // Request wake lock if available (experimental)
+            if ('wakeLock' in navigator) {
+                let wakeLock = null;
+                
+                async function requestWakeLock() {
+                    try {
+                        wakeLock = await navigator.wakeLock.request('screen');
+                        console.log('Wake lock acquired');
+                    } catch (err) {
+                        console.log('Wake lock failed:', err);
+                    }
+                }
+                
+                // Request wake lock when timers are running
+                const originalStartTimer = startTimer;
+                const originalToggleStopwatch = toggleStopwatch;
+                
+                startTimer = function() {
+                    originalStartTimer.call(this);
+                    if (timerRunning) requestWakeLock();
+                };
+                
+                toggleStopwatch = function() {
+                    originalToggleStopwatch.call(this);
+                    if (stopwatchRunning) requestWakeLock();
+                    else if (wakeLock) wakeLock.release();
+                };
+            }
+        }
+
+        // =================================================================================
+        // ERROR HANDLING AND DEBUGGING
+        // =================================================================================
+        
+        /**
+         * Global error handler
+         */
+        window.addEventListener('error', (event) => {
+            console.error('Global error:', event.error);
+            
+            // Show user-friendly error message for critical failures
+            if (event.error.message.includes('API') || event.error.message.includes('network')) {
+                showNotification('App Error', 'Network error occurred. Some features may not work properly.');
+            }
+        });
+
+        /**
+         * Handle unhandled promise rejections
+         */
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event.reason);
+            event.preventDefault(); // Prevent default browser error handling
+        });
+
+        /**
+         * Debug function to log app state
+         */
+        function debugAppState() {
+            console.log('=== APP DEBUG STATE ===');
+            console.log('Current Mode:', currentMode);
+            console.log('Orientation:', getOrientation());
+            console.log('Alarm Time:', alarmTime);
+            console.log('Stopwatch Running:', stopwatchRunning);
+            console.log('Stopwatch Time:', stopwatchTime);
+            console.log('Timer Running:', timerRunning);
+            console.log('Timer Time:', timerTime);
+            console.log('Screen Orientation API:', screen.orientation ? 'Available' : 'Not Available');
+            console.log('Geolocation API:', navigator.geolocation ? 'Available' : 'Not Available');
+            console.log('Wake Lock API:', 'wakeLock' in navigator ? 'Available' : 'Not Available');
+            console.log('=====================');
+        }
+
+        // =================================================================================
+        // APPLICATION INITIALIZATION AND EVENT SETUP
+        // =================================================================================
+        
+        /**
+         * Initialize the application when DOM is loaded
+         */
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, starting app initialization...');
+            
+            // Add CSS animations
+            addFlashAnimation();
+            
+            // Add touch feedback
+            addTouchFeedback();
+            
+            // Handle device wake/sleep
+            handleDeviceWake();
+            
+            // Prevent sleep during active timers
+            preventSleep();
+            
+            // Set up visibility change handler
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            
+            // Request notification permission
+            requestNotificationPermission();
+            
+            // Initialize the main app
+            initApp();
+            
+            // Add keyboard shortcuts for desktop
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey || event.metaKey) {
+                    switch(event.key) {
+                        case '1':
+                            event.preventDefault();
+                            simulateOrientation('portrait-primary');
+                            break;
+                        case '2':
+                            event.preventDefault();
+                            simulateOrientation('landscape-primary');
+                            break;
+                        case '3':
+                            event.preventDefault();
+                            simulateOrientation('portrait-secondary');
+                            break;
+                        case '4':
+                            event.preventDefault();
+                            simulateOrientation('landscape-secondary');
+                            break;
+                        case 'd':
+                            event.preventDefault();
+                            debugAppState();
+                            break;
+                    }
+                }
+            });
+            
+            console.log('🎉 Orientation Time & Weather App ready!');
+            console.log('💡 Desktop users: Use the buttons in top-left or Ctrl+1/2/3/4 to simulate orientations');
+            console.log('📱 Mobile users: Rotate your device to switch between modes');
+            console.log('🔧 Debug: Press Ctrl+D to log current app state');
+        });
+
+        // =================================================================================
+        // SERVICE WORKER REGISTRATION (OPTIONAL - FOR PWA FUNCTIONALITY)
+        // =================================================================================
+        
+        /**
+         * Register service worker for offline functionality (optional)
+         */
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    // Note: This would require a separate service-worker.js file
+                    // Commented out as it's optional for basic functionality
+                    // const registration = await navigator.serviceWorker.register('/service-worker.js');
+                    // console.log('ServiceWorker registered:', registration);
+                } catch (error) {
+                    console.log('ServiceWorker registration failed:', error);
+                }
+            });
+        }
+
+        // =================================================================================
+        // EXPORT FOR TESTING (OPTIONAL)
+        // =================================================================================
+        
+        // Expose functions for testing in development
+        if (typeof window !== 'undefined') {
+            window.OrientationApp = {
+                debugAppState,
+                simulateOrientation,
+                switchMode,
+                getCurrentMode: () => currentMode,
+                getOrientation,
+                // Add other functions as needed for testing
+            };
+        }
+
+    </script>
+</body>
+</html>
