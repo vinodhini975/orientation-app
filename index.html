@@ -779,8 +779,16 @@
                 return;
             }
             
+            // Clear any existing timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
             timerTime = (minutes * 60 + seconds) * 1000;
             timerRunning = true;
+            
+            // Update display immediately
+            updateTimerDisplay();
             
             timerInterval = setInterval(updateTimer, 1000);
             
@@ -788,6 +796,21 @@
             document.getElementById('stopTimerBtn').disabled = false;
             
             console.log(`Timer started for ${minutes}:${seconds.toString().padStart(2, '0')}`);
+        }
+
+        /**
+         * Update timer display separately from countdown logic
+         */
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerTime / 60000);
+            const seconds = Math.floor((timerTime % 60000) / 1000);
+            
+            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            const timerDisplayElement = document.getElementById('timerDisplay');
+            
+            if (timerDisplayElement) {
+                timerDisplayElement.textContent = formattedTime;
+            }
         }
 
         /**
@@ -800,12 +823,7 @@
             }
             
             timerTime -= 1000;
-            
-            const minutes = Math.floor(timerTime / 60000);
-            const seconds = Math.floor((timerTime % 60000) / 1000);
-            
-            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-            document.getElementById('timerDisplay').textContent = formattedTime;
+            updateTimerDisplay();
         }
 
         /**
@@ -813,6 +831,7 @@
          */
         function timerFinished() {
             clearInterval(timerInterval);
+            timerInterval = null;
             timerRunning = false;
             
             document.getElementById('timerDisplay').textContent = '00:00';
@@ -822,29 +841,44 @@
             // Visual and audio feedback
             document.body.style.animation = 'flash 0.5s ease-in-out 6';
             
+            // More reliable audio feedback for mobile
             try {
-                // Create beeping sound
-                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                for (let i = 0; i < 3; i++) {
+                // Use a more mobile-friendly approach for audio
+                const playBeep = () => {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(1000, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    
+                    oscillator.start();
                     setTimeout(() => {
-                        const oscillator = audioContext.createOscillator();
-                        const gainNode = audioContext.createGain();
-                        
-                        oscillator.connect(gainNode);
-                        gainNode.connect(audioContext.destination);
-                        
-                        oscillator.frequency.setValueAtTime(1000, audioContext.currentTime);
-                        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
-                        
-                        oscillator.start();
-                        setTimeout(() => oscillator.stop(), 200);
-                    }, i * 300);
+                        try {
+                            oscillator.stop();
+                        } catch(e) {
+                            // Ignore if already stopped
+                        }
+                    }, 200);
+                };
+                
+                // Play 3 beeps
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(playBeep, i * 400);
                 }
             } catch (e) {
-                console.log('Audio not supported');
+                console.log('Audio not supported:', e);
             }
             
-            alert('⏲️ Timer finished!');
+            // Vibration feedback for mobile devices
+            if ('vibrate' in navigator) {
+                navigator.vibrate([200, 100, 200, 100, 200]);
+            }
+            
+            alert('Timer finished!');
             console.log('Timer finished');
         }
 
@@ -852,7 +886,10 @@
          * Stop timer
          */
         function stopTimer() {
-            clearInterval(timerInterval);
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
             timerRunning = false;
             
             document.getElementById('startTimerBtn').disabled = false;
@@ -866,6 +903,7 @@
          */
         function resetTimer() {
             clearInterval(timerInterval);
+            timerInterval = null;
             timerTime = 0;
             timerRunning = false;
             
@@ -896,9 +934,9 @@
             
             try {
                 // Check if API key is configured
-                //if (WEATHER_API_KEY === "201bfff480ff300ba9788d6acf704eea") {
-                  //  throw new Error('Weather API key not configured. Please add your OpenWeatherMap API key.');
-                //}
+                if (WEATHER_API_KEY === 'YOUR_API_KEY_HERE') {
+                    throw new Error('Weather API key not configured. Please add your OpenWeatherMap API key.');
+                }
                 
                 // Get user's location
                 const position = await getCurrentPosition();
